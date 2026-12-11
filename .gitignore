@@ -1,0 +1,6 @@
+# local settings
+.env
+*.log
+
+# built example
+example/todomvc/todomvc

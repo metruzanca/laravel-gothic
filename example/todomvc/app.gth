@@ -1,0 +1,102 @@
+package main
+
+import (
+	"context"
+
+	"github.com/metruzanca/gothic"
+)
+
+type Item struct {
+	ID   int64
+	Text string
+	Done bool
+}
+
+type Model struct {
+	Items []Item
+	Draft string
+	Error string
+}
+
+type DraftChanged struct{ Text string }
+type AddClicked struct{}
+type Added struct{ Item Item }
+type AddFailed struct{ Message string }
+type ToggleClicked struct{ ID int64 }
+type Toggled struct{ ID int64 }
+type ToggleFailed struct{ Message string }
+
+type Procedures interface {
+	gothic.RPCService
+	Add(ctx context.Context, text string) (Item, error)
+	Toggle(ctx context.Context, id int64) (int64, error)
+}
+
+func (m Model) Init() gothic.Cmd { return nil }
+
+func (m Model) Update(msg gothic.Msg) (gothic.Model, gothic.Cmd) {
+	switch msg := msg.(type) {
+	case DraftChanged:
+		m.Draft = msg.Text
+		m.Error = ""
+	case AddClicked:
+		text := m.Draft
+		if text == "" {
+			return m, nil
+		}
+		m.Draft = ""
+		return m, func() gothic.Msg {
+			item, err := Add(text)
+			if err != nil {
+				return AddFailed{Message: err.Error()}
+			}
+			return Added{Item: item}
+		}
+	case Added:
+		m.Items = append(m.Items, msg.Item)
+	case AddFailed:
+		m.Error = msg.Message
+	case ToggleClicked:
+		id := msg.ID
+		return m, func() gothic.Msg {
+			toggled, err := Toggle(id)
+			if err != nil {
+				return ToggleFailed{Message: err.Error()}
+			}
+			return Toggled{ID: toggled}
+		}
+	case Toggled:
+		for i := range m.Items {
+			if m.Items[i].ID == msg.ID {
+				m.Items[i].Done = !m.Items[i].Done
+			}
+		}
+	case ToggleFailed:
+		m.Error = msg.Message
+	}
+	return m, nil
+}
+
+view App(model Model) {
+	<div class="todo">
+		<input value={ model.Draft } oninput={ DraftChanged{Text: event.target.value} } onenter={ AddClicked{} } placeholder="What needs doing?" />
+		<button onclick={ AddClicked{} }>Add</button>
+		if model.Error != "" {
+			<p class="error">{ model.Error }</p>
+		}
+		<ul>
+			for _, item := range model.Items {
+				<li key={ item.ID }>
+					<button onclick={ ToggleClicked{ID: item.ID} }>
+						if item.Done {
+							<span>done</span>
+						} else {
+							<span>todo</span>
+						}
+					</button>
+					<span>{ item.Text }</span>
+				</li>
+			}
+		</ul>
+	</div>
+}

@@ -1,0 +1,92 @@
+//go:generate go run github.com/metruzanca/gothic/cmd/gothic generate .
+
+// Command todomvc is a gothic TodoMVC running on Laravel Go.
+package main
+
+import (
+	"context"
+	"strings"
+	"sync"
+
+	"github.com/metruzanca/laravel-gothic"
+	laravel "go.laravel.com"
+	"go.laravel.com/config"
+	"go.laravel.com/head"
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+)
+
+// store keeps one list per session. A real app would use Laravel models and
+// the database; the example keeps the seam visible.
+type store struct {
+	mu    sync.Mutex
+	next  int64
+	items map[string][]Item
+}
+
+var todos = &store{items: map[string][]Item{}}
+
+func (s *store) list(session string) []Item {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	items := s.items[session]
+	out := make([]Item, len(items))
+	copy(out, items)
+	return out
+}
+
+func (s *store) add(session, text string) Item {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.next++
+	item := Item{ID: s.next, Text: text}
+	s.items[session] = append(s.items[session], item)
+	return item
+}
+
+func (s *store) toggle(session string, id int64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	items := s.items[session]
+	for i := range items {
+		if items[i].ID == id {
+			items[i].Done = !items[i].Done
+		}
+	}
+}
+
+// procedures implements the Procedures interface declared in app.gth.
+type procedures struct{}
+
+func (procedures) Add(ctx context.Context, text string) (Item, error) {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return Item{}, gothic.Invalid("invalid_argument", "write something first", map[string]string{"text": "required"})
+	}
+	return todos.add(gothic.Session(ctx).ID(), text), nil
+}
+
+func (procedures) Toggle(ctx context.Context, id int64) (int64, error) {
+	todos.toggle(gothic.Session(ctx).ID(), id)
+	return id, nil
+}
+
+func page(r *web.Request) *web.Response {
+	head.Merge(r.Context(), head.Head{Title: "TodoMVC"})
+	return gothic.Page(r, Model{Items: todos.list(r.Session().ID())})
+}
+
+func routes(route *routing.Router, _ *config.Config) {
+	route.Get("/{path...}", page)
+	RegisterProcedures(gothic.NewRegistrar(route), procedures{})
+}
+
+func main() {
+	laravel.Run(laravel.Options{
+		Packages: []laravel.Package{gothic.New()},
+		Routes: laravel.Routes{
+			Web:    routes,
+			Health: "/up",
+		},
+	})
+}
