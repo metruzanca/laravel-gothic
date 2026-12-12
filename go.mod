@@ -2,10 +2,8 @@ module github.com/metruzanca/laravel-gothic
 
 go 1.27
 
-replace github.com/metruzanca/gothic => /home/metru/dev/gothic
-
 require (
-	github.com/metruzanca/gothic v0.5.0
+	github.com/metruzanca/gothic v0.5.1-0.20261211202829-ba62597d181d
 	go.laravel.com v0.3.0
 )
 
