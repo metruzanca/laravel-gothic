@@ -142,8 +142,8 @@ generated Go stub returns the message as an error.
 //go:generate go run github.com/metruzanca/gothic/cmd/gothic generate .
 ```
 
-Run Laravel's serve command as usual. Use `go generate ./...` after changing a
-`.gth` file, or run the generator in watch mode in a second terminal.
+Run Laravel's serve command as usual. Run `go generate ./...` after changing a
+`.gth` file, then restart the server so it picks up the new Go.
 
 ## Example
 
