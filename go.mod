@@ -3,7 +3,7 @@ module github.com/metruzanca/laravel-gothic
 go 1.27
 
 require (
-	github.com/metruzanca/gothic v0.5.1-0.20261211202829-ba62597d181d
+	github.com/metruzanca/gothic v0.5.1-0.20261212173814-247db12cab79
 	go.laravel.com v0.3.0
 )
 
@@ -12,7 +12,6 @@ require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/gabriel-vasile/mimetype v1.4.16 // indirect
 	github.com/gertd/go-pluralize v0.2.1 // indirect
-	github.com/go-chi/chi/v5 v5.5.0 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
