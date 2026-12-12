@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: jdx/mise-action@v2
+        with:
+          install: true
+
+      - name: Format
+        run: |
+          test -z "$(gofmt -l .)"
+          test -z "$(mise exec -- golangci-lint fmt --diff)"
+
+      - name: Lint
+        run: |
+          mise exec -- golangci-lint run ./...
+          (cd example/todomvc && mise exec -- golangci-lint run ./...)
+
+      - name: Build and vet
+        run: |
+          go build ./...
+          go vet ./...
+          (cd example/todomvc && go build ./...)
+
+      - name: Test
+        run: |
+          go test ./...
+          (cd example/todomvc && go test ./...)

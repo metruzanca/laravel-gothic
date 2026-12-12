@@ -1,0 +1,14 @@
+[tools]
+golangci-lint = "2.14.0"
+
+[tasks.check]
+description = "Format, lint, and test the adapter and the example"
+run = """
+golangci-lint fmt
+golangci-lint run ./...
+test -z "$(gofmt -l .)"
+go build ./...
+go vet ./...
+go test ./...
+(cd example/todomvc && golangci-lint fmt && golangci-lint run ./... && go build ./... && go test ./...)
+"""
