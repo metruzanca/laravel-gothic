@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/metruzanca/laravel-gothic"
+	gothic "github.com/metruzanca/laravel-gothic"
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/head"
