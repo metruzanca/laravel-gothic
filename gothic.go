@@ -154,8 +154,9 @@ func (r Registrar) RegisterProcedure(p core.Procedure) {
 		limit = core.DefaultMaxBodyBytes
 	}
 	r.route.Post(FrameworkPrefix+"/rpc/"+p.Name, func(req *web.Request) *web.Response {
-		if !core.IsJSONContentType(req.Header.Get("Content-Type")) {
-			return Fail(core.Errorf(http.StatusUnsupportedMediaType, "unsupported_media_type", "expected application/json"))
+		isForm := core.IsFormContentType(req.Header.Get("Content-Type"))
+		if !core.IsJSONContentType(req.Header.Get("Content-Type")) && !isForm {
+			return Fail(core.Errorf(http.StatusUnsupportedMediaType, "unsupported_media_type", "expected application/json or a form"))
 		}
 		body, err := io.ReadAll(io.LimitReader(req.Body, limit+1))
 		if err != nil {
@@ -164,18 +165,28 @@ func (r Registrar) RegisterProcedure(p core.Procedure) {
 		if int64(len(body)) > limit {
 			return Fail(core.Errorf(http.StatusRequestEntityTooLarge, "body_too_large", "request body exceeds %d bytes", limit))
 		}
+		argBody := body
+		if isForm {
+			argBody, err = core.FormArgs(body)
+			if err != nil {
+				return failFor(isForm, err)
+			}
+		}
 		var args any
 		if p.Bind != nil {
-			args, err = p.Bind(body)
+			args, err = p.Bind(argBody)
 			if err != nil {
-				return Fail(err)
+				return failFor(isForm, err)
 			}
 			if _, ok := args.(interface{ Rules() validation.Rules }); ok {
 				errs, err := (validation.Validator{}).Validate(req.Context(), validation.Input{Target: args})
 				if err != nil {
-					return Fail(err)
+					return failFor(isForm, err)
 				}
 				if len(errs) > 0 {
+					if isForm {
+						return web.Fail(&web.InputError{Fields: errs})
+					}
 					return Fail(invalidFields(errs))
 				}
 			}
@@ -183,10 +194,32 @@ func (r Registrar) RegisterProcedure(p core.Procedure) {
 		ctx := WithRequest(req.Context(), req)
 		result, err := p.Run(ctx, args)
 		if err != nil {
-			return Fail(err)
+			return failFor(isForm, err)
+		}
+		if isForm {
+			return web.Redirect(core.FormRedirect(req.Request, body)).WithStatus(http.StatusSeeOther)
 		}
 		return web.JSON(map[string]any{"result": result})
 	})
+}
+
+// failFor renders an error as a form response or the gothic JSON envelope.
+func failFor(form bool, err error) *web.Response {
+	if !form {
+		return Fail(err)
+	}
+	status := http.StatusInternalServerError
+	message := "internal server error"
+	var ge *core.Error
+	if errors.As(err, &ge) {
+		if ge.Status != 0 {
+			status = ge.Status
+		}
+		if ge.Message != "" {
+			message = ge.Message
+		}
+	}
+	return web.Text(message).WithStatus(status)
 }
 
 // invalidFields renders Laravel validation errors in the gothic envelope.

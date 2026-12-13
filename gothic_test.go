@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -173,4 +174,36 @@ func TestPageWithProps(t *testing.T) {
 	}
 	client := laraveltest.New(t, options)
 	client.Get("/page").AssertOK().AssertSee("posts.show:hello")
+}
+
+type formTextArgs struct {
+	Text string `json:"text"`
+}
+
+func TestProcedureFormRedirect(t *testing.T) {
+	options := laravel.Options{
+		Routes: laravel.Routes{Bare: func(route *routing.Router, _ *config.Config) {
+			NewRegistrar(route).RegisterProcedure(core.Procedure{
+				Name: "FormEcho",
+				Bind: func(body []byte) (any, error) {
+					var args formTextArgs
+					if err := core.UnmarshalArg(body, &args); err != nil {
+						return nil, err
+					}
+					return &args, nil
+				},
+				Run: func(ctx context.Context, args any) (any, error) {
+					return args.(*formTextArgs).Text, nil
+				},
+			})
+		}},
+	}
+	client := laraveltest.New(t, options).WithoutRedirects()
+	res := client.Post("/_gothic/rpc/FormEcho", url.Values{"text": {"hi"}, "_redirect": {"/done"}})
+	if res.Status != http.StatusSeeOther {
+		t.Fatalf("status = %d, body = %s", res.Status, res.Body)
+	}
+	if got := res.Header.Get("Location"); got != "/done" {
+		t.Fatalf("location = %q, want /done", got)
+	}
 }
