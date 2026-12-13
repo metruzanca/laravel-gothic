@@ -2,8 +2,8 @@
 
 import { attr, classToggle, entries, focus, ifBlock, len, list, on, px, readState, scroll, rpc, routeParams, text, virtualRowsWindow, virtualVariableWindow, virtualWindow, mergeDevState, readDevState, writeDevState } from "../runtime.js";
 
-const Add = (...args) => rpc("Add", ...args);
-const Toggle = (...args) => rpc("Toggle", ...args);
+const Add = (args) => rpc("Add", args);
+const Toggle = (args) => rpc("Toggle", args);
 
 const root = document.querySelector('[data-gothic-root="app"]');
 let model = mergeDevState(readState("app"), readDevState("app"));
@@ -131,7 +131,7 @@ function update(m, msg) {
     return [m, async () => {
   let item, err;
   try {
-    item = await Add(text);
+    item = await Add({tag: "AddArgs", Text: text});
   } catch (__gothicErr1) {
     err = __gothicErr1;
   }
@@ -158,7 +158,7 @@ function update(m, msg) {
     return [m, async () => {
   let toggled, err;
   try {
-    toggled = await Toggle(id);
+    toggled = await Toggle({tag: "ToggleArgs", ID: id});
   } catch (__gothicErr2) {
     err = __gothicErr2;
   }

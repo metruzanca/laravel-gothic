@@ -5,7 +5,7 @@ go 1.27
 replace github.com/metruzanca/laravel-gothic => ../..
 
 require (
-	github.com/metruzanca/gothic v0.5.1-0.20261212173814-247db12cab79
+	github.com/metruzanca/gothic v0.5.1-0.20261213013120-936450db43e6
 	github.com/metruzanca/laravel-gothic v0.0.0-00010101000000-000000000000
 	go.laravel.com v0.3.0
 )

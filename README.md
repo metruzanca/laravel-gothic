@@ -54,9 +54,13 @@ type Model struct{ Items []Item }
 type AddClicked struct{}
 type Added struct{ Item Item }
 
+type AddArgs struct {
+	Text string `json:"text"`
+}
+
 type Procedures interface {
 	gothic.RPCService
-	Add(ctx context.Context, text string) (Item, error)
+	Add(ctx context.Context, args AddArgs) (Item, error)
 }
 
 func (m Model) Init() gothic.Cmd { return nil }
@@ -65,7 +69,7 @@ func (m Model) Update(msg gothic.Msg) (gothic.Model, gothic.Cmd) {
 	switch msg := msg.(type) {
 	case AddClicked:
 		return m, func() gothic.Msg {
-			item, err := Add("from the browser")
+			item, err := Add(AddArgs{Text: "from the browser"})
 			if err != nil {
 				return nil
 			}
@@ -120,19 +124,28 @@ Each procedure becomes `POST /_gothic/rpc/<name>` in the web group, so it gets
 the session, CSRF protection, Laravel's error handling, and tracing. The
 client sends Laravel's session token in `X-CSRF-TOKEN`.
 
-Procedures read the Laravel request through the context:
+A procedure takes one typed argument or none. Give the argument a `Rules`
+method and Laravel validates it before the procedure runs:
 
 ```go
-func (p procedures) Add(ctx context.Context, text string) (Item, error) {
+func (f *AddArgs) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Text, rule.Required, rule.Max(200)))
+}
+
+func (p procedures) Add(ctx context.Context, args AddArgs) (Item, error) {
 	session := gothic.Session(ctx)
 	user := gothic.User[models.User](ctx)
 	...
 }
 ```
 
-Return `gothic.Invalid("invalid_argument", "message", fields)` for validation
-failures. The client receives `{error: {code, message, fields}}` and the
-generated Go stub returns the message as an error.
+A failed rule returns a `422` with the gothic envelope, and the client receives
+`{error: {code, message, fields}}`. Field messages land in `fields`, so a view
+can show them next to the input. Return `gothic.Invalid` for errors that are not
+field validation.
+
+Procedures read the Laravel request through the context, including the session,
+the signed-in user, and any service the application registered.
 
 ## Development
 

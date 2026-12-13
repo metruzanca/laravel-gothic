@@ -33,6 +33,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
 	"go.laravel.com/session"
+	"go.laravel.com/validation"
 	"go.laravel.com/web"
 )
 
@@ -138,13 +139,14 @@ func (r Registrar) WithMaxBodyBytes(n int64) Registrar {
 }
 
 // RegisterProcedure mounts one procedure at /_gothic/rpc/<name>, the path the
-// generated client calls.
-func (r Registrar) RegisterProcedure(name string, fn core.ProcedureFunc) {
+// generated client calls. When the bound arguments define a Rules method,
+// Laravel validates them before the procedure runs.
+func (r Registrar) RegisterProcedure(p core.Procedure) {
 	limit := r.maxBodyBytes
 	if limit <= 0 {
 		limit = core.DefaultMaxBodyBytes
 	}
-	r.route.Post(FrameworkPrefix+"/rpc/"+name, func(req *web.Request) *web.Response {
+	r.route.Post(FrameworkPrefix+"/rpc/"+p.Name, func(req *web.Request) *web.Response {
 		if !core.IsJSONContentType(req.Header.Get("Content-Type")) {
 			return Fail(core.Errorf(http.StatusUnsupportedMediaType, "unsupported_media_type", "expected application/json"))
 		}
@@ -155,13 +157,45 @@ func (r Registrar) RegisterProcedure(name string, fn core.ProcedureFunc) {
 		if int64(len(body)) > limit {
 			return Fail(core.Errorf(http.StatusRequestEntityTooLarge, "body_too_large", "request body exceeds %d bytes", limit))
 		}
+		var args any
+		if p.Bind != nil {
+			args, err = p.Bind(body)
+			if err != nil {
+				return Fail(err)
+			}
+			if _, ok := args.(interface{ Rules() validation.Rules }); ok {
+				errs, err := (validation.Validator{}).Validate(req.Context(), validation.Input{Target: args})
+				if err != nil {
+					return Fail(err)
+				}
+				if len(errs) > 0 {
+					return Fail(invalidFields(errs))
+				}
+			}
+		}
 		ctx := WithRequest(req.Context(), req)
-		result, err := fn(ctx, body)
+		result, err := p.Run(ctx, args)
 		if err != nil {
 			return Fail(err)
 		}
 		return web.JSON(map[string]any{"result": result})
 	})
+}
+
+// invalidFields renders Laravel validation errors in the gothic envelope.
+func invalidFields(errs validation.Errors) error {
+	fields := map[string]string{}
+	for _, field := range errs {
+		if len(field.Messages) > 0 {
+			fields[field.Field] = field.Messages[0]
+		}
+	}
+	return &core.Error{
+		Status:  http.StatusUnprocessableEntity,
+		Code:    "validation_failed",
+		Message: "The given data was invalid.",
+		Fields:  fields,
+	}
 }
 
 // Fail renders err in the envelope the gothic runtime parses. A plain error

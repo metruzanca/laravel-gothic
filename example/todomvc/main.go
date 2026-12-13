@@ -13,6 +13,8 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/head"
 	"go.laravel.com/routing"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 )
 
@@ -58,17 +60,21 @@ func (s *store) toggle(session string, id int64) {
 // procedures implements the Procedures interface declared in app.gth.
 type procedures struct{}
 
-func (procedures) Add(ctx context.Context, text string) (Item, error) {
-	text = strings.TrimSpace(text)
+func (f *AddArgs) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Text, rule.Required, rule.Max(200)))
+}
+
+func (procedures) Add(ctx context.Context, args AddArgs) (Item, error) {
+	text := strings.TrimSpace(args.Text)
 	if text == "" {
 		return Item{}, gothic.Invalid("invalid_argument", "write something first", map[string]string{"text": "required"})
 	}
 	return todos.add(gothic.Session(ctx).ID(), text), nil
 }
 
-func (procedures) Toggle(ctx context.Context, id int64) (int64, error) {
-	todos.toggle(gothic.Session(ctx).ID(), id)
-	return id, nil
+func (procedures) Toggle(ctx context.Context, args ToggleArgs) (int64, error) {
+	todos.toggle(gothic.Session(ctx).ID(), args.ID)
+	return args.ID, nil
 }
 
 func page(r *web.Request) *web.Response {

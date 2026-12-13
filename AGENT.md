@@ -17,6 +17,8 @@ inside a [Laravel Go](https://laravel.com/go) application.
 - Procedures are generated Go. `RegisterProcedures` takes a
   `gothic.ProcedureRegistrar`; `gothic.NewRegistrar(route)` mounts one
   `POST /_gothic/rpc/<name>` route per procedure in the web group.
+- A procedure takes one typed argument or none. The registrar binds the argument
+  and, when it defines a Laravel `Rules` method, validates it before `Run`.
 - Assets are served from `/_gothic/` in the bare group by the package's
   `Register` method.
 - gothic no longer ships a server. Laravel owns routing, sessions, CSRF,

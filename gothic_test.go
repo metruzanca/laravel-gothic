@@ -8,11 +8,14 @@ import (
 	"strings"
 	"testing"
 
+	core "github.com/metruzanca/gothic"
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/head"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/routing"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 )
 
@@ -96,4 +99,44 @@ func TestFailHidesPlainErrors(t *testing.T) {
 func renderResponse(t *testing.T, res *web.Response) string {
 	t.Helper()
 	return string(res.Body)
+}
+
+type validateArgs struct {
+	Text string `json:"text"`
+}
+
+func (f *validateArgs) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Text, rule.Required))
+}
+
+func TestProcedureValidation(t *testing.T) {
+	options := laravel.Options{
+		Routes: laravel.Routes{Bare: func(route *routing.Router, _ *config.Config) {
+			NewRegistrar(route).RegisterProcedure(core.Procedure{
+				Name: "Add",
+				Bind: func(body []byte) (any, error) {
+					var args validateArgs
+					if err := core.UnmarshalArg(body, &args); err != nil {
+						return nil, err
+					}
+					return &args, nil
+				},
+				Run: func(ctx context.Context, args any) (any, error) {
+					return "ok", nil
+				},
+			})
+		}},
+	}
+	client := laraveltest.New(t, options)
+	res := client.PostJSON("/_gothic/rpc/Add", map[string]any{
+		"args": []any{map[string]any{"text": ""}},
+	})
+	if res.Status != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, body = %s", res.Status, res.Body)
+	}
+	for _, want := range []string{`"validation_failed"`, `"text"`, `"The text field is required."`} {
+		if !strings.Contains(res.Body, want) {
+			t.Errorf("body missing %q: %s", want, res.Body)
+		}
+	}
 }

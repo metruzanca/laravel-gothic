@@ -26,10 +26,18 @@ type ToggleClicked struct{ ID int64 }
 type Toggled struct{ ID int64 }
 type ToggleFailed struct{ Message string }
 
+type AddArgs struct {
+	Text string `json:"text"`
+}
+
+type ToggleArgs struct {
+	ID int64 `json:"id"`
+}
+
 type Procedures interface {
 	gothic.RPCService
-	Add(ctx context.Context, text string) (Item, error)
-	Toggle(ctx context.Context, id int64) (int64, error)
+	Add(ctx context.Context, args AddArgs) (Item, error)
+	Toggle(ctx context.Context, args ToggleArgs) (int64, error)
 }
 
 func (m Model) Init() gothic.Cmd { return nil }
@@ -46,7 +54,7 @@ func (m Model) Update(msg gothic.Msg) (gothic.Model, gothic.Cmd) {
 		}
 		m.Draft = ""
 		return m, func() gothic.Msg {
-			item, err := Add(text)
+			item, err := Add(AddArgs{Text: text})
 			if err != nil {
 				return AddFailed{Message: err.Error()}
 			}
@@ -59,7 +67,7 @@ func (m Model) Update(msg gothic.Msg) (gothic.Model, gothic.Cmd) {
 	case ToggleClicked:
 		id := msg.ID
 		return m, func() gothic.Msg {
-			toggled, err := Toggle(id)
+			toggled, err := Toggle(ToggleArgs{ID: id})
 			if err != nil {
 				return ToggleFailed{Message: err.Error()}
 			}

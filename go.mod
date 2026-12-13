@@ -3,7 +3,7 @@ module github.com/metruzanca/laravel-gothic
 go 1.27
 
 require (
-	github.com/metruzanca/gothic v0.5.1-0.20261212173814-247db12cab79
+	github.com/metruzanca/gothic v0.5.1-0.20261213013120-936450db43e6
 	go.laravel.com v0.3.0
 )
 

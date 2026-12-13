@@ -32,10 +32,18 @@ type ToggleClicked struct{ ID int64 }
 type Toggled struct{ ID int64 }
 type ToggleFailed struct{ Message string }
 
+type AddArgs struct {
+	Text string `json:"text"`
+}
+
+type ToggleArgs struct {
+	ID int64 `json:"id"`
+}
+
 type Procedures interface {
 	gothic.RPCService
-	Add(ctx context.Context, text string) (Item, error)
-	Toggle(ctx context.Context, id int64) (int64, error)
+	Add(ctx context.Context, args AddArgs) (Item, error)
+	Toggle(ctx context.Context, args ToggleArgs) (int64, error)
 }
 
 func (m Model) Init() gothic.Cmd { return nil }
@@ -52,7 +60,7 @@ func (m Model) Update(msg gothic.Msg) (gothic.Model, gothic.Cmd) {
 		}
 		m.Draft = ""
 		return m, func() gothic.Msg {
-			item, err := Add(text)
+			item, err := Add(AddArgs{Text: text})
 			if err != nil {
 				return AddFailed{Message: err.Error()}
 			}
@@ -65,7 +73,7 @@ func (m Model) Update(msg gothic.Msg) (gothic.Model, gothic.Cmd) {
 	case ToggleClicked:
 		id := msg.ID
 		return m, func() gothic.Msg {
-			toggled, err := Toggle(id)
+			toggled, err := Toggle(ToggleArgs{ID: id})
 			if err != nil {
 				return ToggleFailed{Message: err.Error()}
 			}
@@ -290,28 +298,40 @@ func init() {
 
 // RegisterProcedures registers the declared procedures with reg.
 func RegisterProcedures(reg gothic.ProcedureRegistrar, impl Procedures) {
-	reg.RegisterProcedure("Add", func(ctx context.Context, body []byte) (any, error) {
-		var arg0 string
-		if err := gothic.UnmarshalArgs(body, &arg0); err != nil {
-			return nil, err
-		}
-		return impl.Add(ctx, arg0)
+	reg.RegisterProcedure(gothic.Procedure{
+		Name: "Add",
+		Bind: func(body []byte) (any, error) {
+			var args AddArgs
+			if err := gothic.UnmarshalArg(body, &args); err != nil {
+				return nil, err
+			}
+			return &args, nil
+		},
+		Run: func(ctx context.Context, args any) (any, error) {
+			return impl.Add(ctx, *(args.(*AddArgs)))
+		},
 	})
-	reg.RegisterProcedure("Toggle", func(ctx context.Context, body []byte) (any, error) {
-		var arg0 int64
-		if err := gothic.UnmarshalArgs(body, &arg0); err != nil {
-			return nil, err
-		}
-		return impl.Toggle(ctx, arg0)
+	reg.RegisterProcedure(gothic.Procedure{
+		Name: "Toggle",
+		Bind: func(body []byte) (any, error) {
+			var args ToggleArgs
+			if err := gothic.UnmarshalArg(body, &args); err != nil {
+				return nil, err
+			}
+			return &args, nil
+		},
+		Run: func(ctx context.Context, args any) (any, error) {
+			return impl.Toggle(ctx, *(args.(*ToggleArgs)))
+		},
 	})
 }
 
 // Add is the client-side stub for the Add procedure.
-func Add(text string) (Item, error) {
+func Add(args AddArgs) (Item, error) {
 	panic("gothic: Add is a client-only procedure")
 }
 
 // Toggle is the client-side stub for the Toggle procedure.
-func Toggle(id int64) (int64, error) {
+func Toggle(args ToggleArgs) (int64, error) {
 	panic("gothic: Toggle is a client-only procedure")
 }
