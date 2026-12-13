@@ -20,7 +20,9 @@ inside a [Laravel Go](https://laravel.com/go) application.
 - A procedure takes one typed argument or none. The registrar binds the argument
   and, when it defines a Laravel `Rules` method, validates it before `Run`.
 - Assets are served from `/_gothic/` in the bare group by the package's
-  `Register` method.
+  `Register` method. Module URLs are content-hashed.
+- `PageWithProps` names a page and carries typed props. `RouteURL` builds a
+  URL from a named Laravel route.
 - gothic no longer ships a server. Laravel owns routing, sessions, CSRF,
   models, validation, and metadata. Cathedral is the standalone host.
 

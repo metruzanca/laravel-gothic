@@ -33,6 +33,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
 	"go.laravel.com/session"
+	"go.laravel.com/urls"
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 )
@@ -100,6 +101,12 @@ func Page(r *web.Request, model core.Model) *web.Response {
 		return web.Fail(err)
 	}
 	return web.View("gothic::app", PageData{Markup: markup})
+}
+
+// PageWithProps renders a page built from props. The builder turns the page
+// props into the app model, so the page name and its data are explicit.
+func PageWithProps[M core.Model](r *web.Request, props core.PageProps, build func(core.PageProps) M) *web.Response {
+	return Page(r, build(props))
 }
 
 // Markup renders the app for a host that owns the HTML shell. The returned
@@ -233,6 +240,12 @@ type wireError struct {
 func Request(ctx context.Context) *web.Request {
 	r, _ := ctx.Value(laravelRequestKey{}).(*web.Request)
 	return r
+}
+
+// RouteURL builds a URL from a named Laravel route. Use it in a handler or a
+// procedure to link to a route without repeating its path.
+func RouteURL(ctx context.Context, name string, params ...any) (string, error) {
+	return urls.Route(ctx, name, params...)
 }
 
 // Session returns the Laravel session a procedure runs for.

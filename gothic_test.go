@@ -140,3 +140,37 @@ func TestProcedureValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestRouteURL(t *testing.T) {
+	options := laravel.Options{
+		Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/posts/{post}", func(r *web.Request) *web.Response {
+				return web.Text("post")
+			}).Name("posts.show")
+			route.Get("/link", func(r *web.Request) *web.Response {
+				link, err := RouteURL(r.Context(), "posts.show", "post", "42")
+				if err != nil {
+					return web.Fail(err)
+				}
+				return web.Text(link)
+			})
+		}},
+	}
+	client := laraveltest.New(t, options)
+	client.Get("/link").AssertOK().AssertSee("/posts/42")
+}
+
+func TestPageWithProps(t *testing.T) {
+	options := laravel.Options{
+		Packages: []laravel.Package{New()},
+		Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
+			route.Get("/page", func(r *web.Request) *web.Response {
+				return PageWithProps(r, core.PageProps{Name: "posts.show", Props: "hello"}, func(props core.PageProps) testModel {
+					return testModel{Text: props.Name + ":" + props.Props.(string)}
+				})
+			})
+		}},
+	}
+	client := laraveltest.New(t, options)
+	client.Get("/page").AssertOK().AssertSee("posts.show:hello")
+}

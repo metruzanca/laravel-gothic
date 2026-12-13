@@ -101,7 +101,15 @@ route.Get("/{path...}", func(r *web.Request) *web.Response {
 ```
 
 `gothic.Page` renders the app, passes it to the packaged `gothic::app` view,
-and returns the response. The view calls `{{head}}`, so Laravel's head
+and returns the response. When a page has typed props, name it with
+`PageWithProps` and let a builder turn the props into the model:
+
+```go
+return gothic.PageWithProps(r, gothic.PageProps{
+	Name:  "posts.show",
+	Props: PostProps{Post: post},
+}, buildModel)
+``` The view calls `{{head}}`, so Laravel's head
 metadata, icons, and Vite assets apply.
 
 Override the layout by copying it into your application:
@@ -145,7 +153,12 @@ can show them next to the input. Return `gothic.Invalid` for errors that are not
 field validation.
 
 Procedures read the Laravel request through the context, including the session,
-the signed-in user, and any service the application registered.
+the signed-in user, and any service the application registered. To link to a
+named Laravel route, use `gothic.RouteURL`:
+
+```go
+href, err := gothic.RouteURL(ctx, "posts.show", "post", &post)
+```
 
 ## Development
 

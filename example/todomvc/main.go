@@ -1,4 +1,4 @@
-//go:generate go run github.com/metruzanca/gothic/cmd/gothic generate .
+//go:generate go tool gothic generate .
 
 // Command todomvc is a gothic TodoMVC running on Laravel Go.
 package main
