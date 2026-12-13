@@ -160,6 +160,24 @@ named Laravel route, use `gothic.RouteURL`:
 href, err := gothic.RouteURL(ctx, "posts.show", "post", &post)
 ```
 
+### Forms without JavaScript
+
+The same procedure accepts a url-encoded form. With `Rules`, Laravel redirects
+back with flashed errors, so a Laravel view can show them next to the input:
+
+```html
+<form method="post" action="/_gothic/rpc/Add">
+	{{csrfField}}
+	<input name="text" value="{{old "text" .}}">
+	{{with error "text"}}<p>{{.}}</p>{{end}}
+	<button>Add</button>
+</form>
+```
+
+Fields map to the args struct by JSON name. Fields whose names start with `_`
+are reserved for the CSRF token and `_redirect`. On success the registrar
+redirects to `_redirect`, else the referer, else `/`.
+
 ## Development
 
 `gothic generate` compiles `.gth` files. Add it to the app:

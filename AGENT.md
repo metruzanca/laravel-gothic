@@ -23,6 +23,8 @@ inside a [Laravel Go](https://laravel.com/go) application.
   `Register` method. Module URLs are content-hashed.
 - `PageWithProps` names a page and carries typed props. `RouteURL` builds a
   URL from a named Laravel route.
+- Procedures accept JSON and url-encoded forms. Form validation returns
+  `web.InputError` so Laravel flashes errors and redirects.
 - gothic no longer ships a server. Laravel owns routing, sessions, CSRF,
   models, validation, and metadata. Cathedral is the standalone host.
 
