@@ -21,37 +21,37 @@ func RegisterProcedures(reg gothic.ProcedureRegistrar, impl Procedures) {
 	reg.RegisterProcedure(gothic.Procedure{
 		Name: "Add",
 		Bind: func(body []byte) (any, error) {
-			var args AddArgs
-			if err := gothic.UnmarshalArg(body, &args); err != nil {
+			var arg0 AddArgs
+			if err := gothic.UnmarshalArgs(body, &arg0); err != nil {
 				return nil, err
 			}
-			return &args, nil
+			return []any{arg0}, nil
 		},
 		Run: func(ctx context.Context, args any) (any, error) {
-			return impl.Add(ctx, *(args.(*AddArgs)))
+			return impl.Add(ctx, args.([]any)[0].(AddArgs))
 		},
 	})
 	reg.RegisterProcedure(gothic.Procedure{
 		Name: "Toggle",
 		Bind: func(body []byte) (any, error) {
-			var args ToggleArgs
-			if err := gothic.UnmarshalArg(body, &args); err != nil {
+			var arg0 ToggleArgs
+			if err := gothic.UnmarshalArgs(body, &arg0); err != nil {
 				return nil, err
 			}
-			return &args, nil
+			return []any{arg0}, nil
 		},
 		Run: func(ctx context.Context, args any) (any, error) {
-			return impl.Toggle(ctx, *(args.(*ToggleArgs)))
+			return impl.Toggle(ctx, args.([]any)[0].(ToggleArgs))
 		},
 	})
 }
 
 // Add is the client-side stub for the Add procedure.
-func Add(args AddArgs) (Item, error) {
+func Add(arg0 AddArgs) (Item, error) {
 	panic("gothic: Add is a client-only procedure")
 }
 
 // Toggle is the client-side stub for the Toggle procedure.
-func Toggle(args ToggleArgs) (int64, error) {
+func Toggle(arg0 ToggleArgs) (int64, error) {
 	panic("gothic: Toggle is a client-only procedure")
 }
