@@ -4,3 +4,7 @@
 
 # built example
 example/todomvc/todomvc
+
+# local multi-repo workspace
+go.work
+go.work.sum
