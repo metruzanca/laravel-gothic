@@ -1,3 +1,7 @@
+> **Archived:** This adapter moved to
+> <https://github.com/metruzanca/gothic/tree/main/laravel> as package
+> `gothiclaravel` (`github.com/metruzanca/gothic/laravel`).
+
 # laravel-gothic
 
 Use [gothic](https://github.com/metruzanca/gothic) views and Model-View-Update
